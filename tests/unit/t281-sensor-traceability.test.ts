@@ -2489,6 +2489,21 @@ describe("t281 the table the tool starts (--write-upstream)", () => {
     expect(table.unit).toBe("u1-auth");
   });
 
+  test("a Unit's table includes the observability requirements and design it builds on", () => {
+    const proj = project();
+    seedUnits(proj);
+    const unitDir = "construction/u1-auth";
+    write(proj, `${unitDir}/nfr-requirements/observability-requirements.md`, "- NFR1.1 Record request latency\n");
+    write(proj, `${unitDir}/nfr-design/observability-design.md`, "- NFR1.2 Request duration histogram\n");
+    write(proj, "construction/u2-profile/nfr-requirements/observability-requirements.md", "- NFR2.1 Count profile updates\n");
+    for (const [stage, id] of [["nfr-design", "NFR1.1"], ["infrastructure-design", "NFR1.2"]]) {
+      const path = join(seededRecordDir(proj), unitDir, stage, "traceability.json");
+      const started = start(proj, stage, path);
+      expect(started.reply.upstream_ids).toEqual([id]);
+      expect(JSON.parse(readFileSync(path, "utf-8")).coverage).toEqual([{ id, status: "GAP" }]);
+    }
+  });
+
   test("never writes anything but this stage's own table in the record", () => {
     const proj = project();
     seedUserStories(proj);
